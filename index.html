@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fat Cat Bakery | Artisan Vegan Baking Charlottetown</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+
+    <style>
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Inter', sans-serif; }
+        h1, h2, h3 { font-family: 'Playfair Display', serif; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        /* Image height restriction for ultra-compact look */
+        .item-img { height: 100px; }
+        @media (min-width: 640px) { .item-img { height: 180px; } }
+    </style>
+</head>
+
+<body class="bg-stone-50 text-stone-900 leading-snug">
+
+<nav class="fixed top-0 w-full z-50 bg-white/90 backdrop-blur-md border-b border-stone-200">
+    <div class="max-w-7xl mx-auto px-4 h-12 flex items-center justify-between">
+        <a href="#" class="text-lg font-bold tracking-tighter uppercase">Fat Cat</a>
+        <a href="https://www.facebook.com/fatcatbakerypei/" target="_blank" class="bg-stone-900 text-white px-4 py-1.5 rounded-full text-[10px] uppercase font-bold">Order</a>
+    </div>
+</nav>
+
+<header class="relative h-[40vh] flex items-center justify-center text-white overflow-hidden mt-12">
+    <img src="https://images.unsplash.com/photo-1517433670267-08bbd4be890f?auto=format&fit=crop&w=1600" class="absolute inset-0 w-full h-full object-cover" alt="Artisan Bakery">
+    <div class="absolute inset-0 bg-black/30"></div>
+    <div class="relative z-10 text-center px-4">
+        <h1 class="text-4xl md:text-7xl mb-1 italic">Simply Sweet.</h1>
+        <p class="text-[10px] md:text-sm tracking-[0.3em] uppercase font-light">Vegan • Artisan • Charlottetown</p>
+    </div>
+</header>
+
+<section id="about" class="py-12 bg-stone-100 px-6">
+    <div class="max-w-3xl mx-auto text-center">
+        <span class="text-amber-800 uppercase tracking-widest text-[10px] font-bold">Our Story</span>
+        <h2 class="text-3xl mt-2 mb-4">Kimberly & Shana</h2>
+        <p class="text-sm md:text-base text-stone-600 leading-relaxed">
+            Fat Cat Bakery is the delicious result of a partnership between Kimberly and Shana, born from a shared love for quality homestyle baking. Specializing in <strong>100% vegan</strong> and <strong>gluten-friendly</strong> treats, we strive to bring joy to the Charlottetown community—one cookie at a time.
+        </p>
+    </div>
+</section>
+
+<main id="menu" class="max-w-6xl mx-auto px-2 py-10">
+    <div class="flex flex-col items-center mb-8 gap-4">
+        <h2 class="text-3xl">Daily Menu</h2>
+        <div id="filters" class="flex gap-2 overflow-x-auto no-scrollbar w-full justify-start sm:justify-center pb-2 px-2">
+            </div>
+    </div>
+
+    <div id="menu-container" class="grid grid-cols-3 md:grid-cols-4 gap-2 md:gap-6">
+        <div class="col-span-full text-center py-10 text-stone-400 text-xs italic">Loading treats...</div>
+    </div>
+</main>
+
+<footer id="contact" class="bg-stone-900 text-stone-100 py-10 px-6 text-center">
+    <div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8 text-xs mb-8">
+        <div>
+            <h3 class="text-lg mb-2 italic">Visit Us</h3>
+            <p class="text-stone-400">447 University Ave, Charlottetown</p>
+            <p class="mt-1 font-semibold text-amber-200">(902) 367-1321</p>
+        </div>
+        <div>
+            <h3 class="text-lg mb-2 italic">Hours</h3>
+            <p class="text-stone-400">Mon–Fri: 8am–6pm</p>
+            <p class="text-stone-400">Sat: 9am–5pm | Sun: Closed</p>
+        </div>
+        <div>
+            <h3 class="text-lg mb-2 italic">Connect</h3>
+            <a href="https://m.me/fatcatbakerypei" class="text-amber-200 hover:text-white transition">Order via Messenger →</a>
+        </div>
+    </div>
+    <div class="text-[9px] text-stone-600 uppercase tracking-[0.2em] border-t border-stone-800 pt-6">
+        &copy; 2026 Fat Cat Bakery
+    </div>
+</footer>
+<script>
+const SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSwGK_3yoOqYKH9lni76x46VBiTO7-jzZkB5AgrvsAkLfsEp5LTKxA3aMmepRd_E7NgLyu6S0h9F_jU/pub?output=csv';
+let allData = [];
+
+function init() {
+    Papa.parse(SHEET_URL, {
+        download: true,
+        header: true,
+        complete: (results) => {
+            // Clean data: remove items without names or marked as unavailable
+            allData = results.data.filter(i => i.Available !== 'FALSE' && i.Name);
+            renderMenu(allData);
+            buildFilters(allData);
+        }
+    });
+}
+
+function buildFilters(data) {
+    const categories = ['All', ...new Set(data.map(i => i.Category).filter(Boolean))];
+    const filters = document.getElementById('filters');
+    filters.innerHTML = categories.map(cat => `
+        <button onclick="filterItems('${cat}')"
+                class="whitespace-nowrap px-3 py-1 rounded-full border border-stone-200 text-[9px] uppercase tracking-tighter hover:bg-stone-900 hover:text-white transition">
+            ${cat}
+        </button>
+    `).join('');
+}
+
+function renderMenu(data) {
+    const container = document.getElementById('menu-container');
+    container.innerHTML = '';
+
+    data.forEach(item => {
+        // Logic for handling missing images
+        const hasImage = item.ImageURL && item.ImageURL.trim() !== "";
+        
+        // Create a placeholder with the first letter of the item name if no image exists
+        const initials = item.Name ? item.Name.charAt(0) : 'F';
+        
+        const mediaHtml = hasImage 
+            ? `<img src="${item.ImageURL}" 
+                    class="w-full h-full object-cover group-hover:scale-105 transition duration-500" 
+                    alt="${item.Name}"
+                    onerror="this.parentElement.innerHTML='<div class=\'flex items-center justify-center h-full w-full bg-stone-200 text-stone-400 font-serif italic text-2xl\'>${initials}</div>'">`
+            : `<div class="flex items-center justify-center h-full w-full bg-stone-200 text-stone-400 font-serif italic text-2xl">${initials}</div>`;
+
+        container.innerHTML += `
+        <div class="group animate-in fade-in duration-700">
+            <div class="overflow-hidden rounded-sm mb-1 bg-stone-100 item-img relative">
+                ${mediaHtml}
+            </div>
+            <div class="px-0.5">
+                <h3 class="text-[10px] sm:text-sm font-bold truncate leading-tight text-stone-800">${item.Name}</h3>
+                <p class="text-amber-800 text-[9px] sm:text-xs font-bold">$${item.Price}</p>
+                <p class="hidden sm:block text-stone-500 text-[10px] leading-tight line-clamp-2 mt-1 italic">
+                    ${item.Description || ''}
+                </p>
+            </div>
+        </div>
+        `;
+    });
+}
+
+function filterItems(category) {
+    const filtered = category === 'All' ? allData : allData.filter(i => i.Category === category);
+    renderMenu(filtered);
+}
+
+window.onload = init;
+</script>
+
+</body>
+</html>
