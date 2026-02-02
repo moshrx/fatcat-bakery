@@ -14,18 +14,36 @@
         h1, h2, h3 { font-family: 'Playfair Display', serif; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-        /* Image height restriction for ultra-compact look */
         .item-img { height: 100px; }
         @media (min-width: 640px) { .item-img { height: 180px; } }
+
+        /* Smooth Marquee Animation */
+        @keyframes marquee {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+        .animate-marquee {
+            display: inline-flex;
+            white-space: nowrap;
+            animation: marquee 20s linear infinite;
+        }
+        .animate-marquee:hover { animation-play-state: paused; }
     </style>
 </head>
 
 <body class="bg-stone-50 text-stone-900 leading-snug">
 
-<nav class="fixed top-0 w-full z-50 bg-white/90 backdrop-blur-md border-b border-stone-200">
+<div id="promo-banner" class="hidden fixed top-0 w-full z-[60] bg-amber-900 text-stone-50 overflow-hidden py-1.5 border-b border-amber-800/50">
+    <div class="flex items-center whitespace-nowrap">
+        <div id="banner-track" class="animate-marquee flex gap-12 text-[10px] md:text-xs font-bold tracking-[0.2em] uppercase items-center">
+            </div>
+    </div>
+</div>
+
+<nav id="main-nav" class="fixed top-0 w-full z-50 bg-white/90 backdrop-blur-md border-b border-stone-200 transition-all">
     <div class="max-w-7xl mx-auto px-4 h-12 flex items-center justify-between">
         <a href="#" class="text-lg font-bold tracking-tighter uppercase">Fat Cat</a>
-        <a href="https://www.facebook.com/fatcatbakerypei/" target="_blank" class="bg-stone-900 text-white px-4 py-1.5 rounded-full text-[10px] uppercase font-bold">Order</a>
+        <a href="https://m.me/fatcatbakerypei" class="bg-stone-900 text-white px-4 py-1.5 rounded-full text-[10px] uppercase font-bold">Order</a>
     </div>
 </nav>
 
@@ -43,7 +61,7 @@
         <span class="text-amber-800 uppercase tracking-widest text-[10px] font-bold">Our Story</span>
         <h2 class="text-3xl mt-2 mb-4">Kimberly & Shana</h2>
         <p class="text-sm md:text-base text-stone-600 leading-relaxed">
-            Fat Cat Bakery is the delicious result of a partnership between Kimberly and Shana, born from a shared love for quality homestyle baking. Specializing in <strong>100% vegan</strong> and <strong>gluten-friendly</strong> treats, we strive to bring joy to the Charlottetown community—one cookie at a time.
+            Fat Cat Bakery is the delicious result of a partnership between <strong>Kimberly</strong> and <strong>Shana</strong>. Specializing in 100% vegan and gluten-friendly treats, we bring artisan joy to the heart of PEI.
         </p>
     </div>
 </section>
@@ -51,10 +69,8 @@
 <main id="menu" class="max-w-6xl mx-auto px-2 py-10">
     <div class="flex flex-col items-center mb-8 gap-4">
         <h2 class="text-3xl">Daily Menu</h2>
-        <div id="filters" class="flex gap-2 overflow-x-auto no-scrollbar w-full justify-start sm:justify-center pb-2 px-2">
-            </div>
+        <div id="filters" class="flex gap-2 overflow-x-auto no-scrollbar w-full justify-start sm:justify-center pb-2 px-2"></div>
     </div>
-
     <div id="menu-container" class="grid grid-cols-3 md:grid-cols-4 gap-2 md:gap-6">
         <div class="col-span-full text-center py-10 text-stone-400 text-xs italic">Loading treats...</div>
     </div>
@@ -69,8 +85,7 @@
         </div>
         <div>
             <h3 class="text-lg mb-2 italic">Hours</h3>
-            <p class="text-stone-400">Mon–Fri: 8am–6pm</p>
-            <p class="text-stone-400">Sat: 9am–5pm | Sun: Closed</p>
+            <p class="text-stone-400">Mon–Fri: 8am–6pm | Sat: 9am–5pm</p>
         </div>
         <div>
             <h3 class="text-lg mb-2 italic">Connect</h3>
@@ -81,6 +96,7 @@
         &copy; 2026 Fat Cat Bakery
     </div>
 </footer>
+
 <script>
 const SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSwGK_3yoOqYKH9lni76x46VBiTO7-jzZkB5AgrvsAkLfsEp5LTKxA3aMmepRd_E7NgLyu6S0h9F_jU/pub?output=csv';
 let allData = [];
@@ -90,8 +106,26 @@ function init() {
         download: true,
         header: true,
         complete: (results) => {
-            // Clean data: remove items without names or marked as unavailable
-            allData = results.data.filter(i => i.Available !== 'FALSE' && i.Name);
+            const data = results.data;
+            
+            // Handle Multiple Active Banners
+            const activeBanners = data.filter(i => i.BannerActive === 'TRUE' && i.BannerText);
+            if (activeBanners.length > 0) {
+                const banner = document.getElementById('promo-banner');
+                const nav = document.getElementById('main-nav');
+                const track = document.getElementById('banner-track');
+                
+                // Combine all messages with a separator icon
+                const fullText = activeBanners.map(b => `<span>${b.BannerText}</span>`).join('<span class="opacity-30">•</span>');
+                
+                // Duplicate text to ensure a seamless loop
+                track.innerHTML = `${fullText} <span class="opacity-30">•</span> ${fullText}`;
+                
+                banner.classList.remove('hidden');
+                nav.style.top = "30px"; 
+            }
+
+            allData = data.filter(i => i.Available !== 'FALSE' && i.Name);
             renderMenu(allData);
             buildFilters(allData);
         }
@@ -102,55 +136,37 @@ function buildFilters(data) {
     const categories = ['All', ...new Set(data.map(i => i.Category).filter(Boolean))];
     const filters = document.getElementById('filters');
     filters.innerHTML = categories.map(cat => `
-        <button onclick="filterItems('${cat}')"
-                class="whitespace-nowrap px-3 py-1 rounded-full border border-stone-200 text-[9px] uppercase tracking-tighter hover:bg-stone-900 hover:text-white transition">
-            ${cat}
-        </button>
+        <button onclick="filterItems('${cat}')" class="whitespace-nowrap px-3 py-1 rounded-full border border-stone-200 text-[9px] uppercase tracking-tighter hover:bg-stone-900 hover:text-white transition">${cat}</button>
     `).join('');
 }
 
 function renderMenu(data) {
     const container = document.getElementById('menu-container');
     container.innerHTML = '';
-
     data.forEach(item => {
-        // Logic for handling missing images
-        const hasImage = item.ImageURL && item.ImageURL.trim() !== "";
-        
-        // Create a placeholder with the first letter of the item name if no image exists
-        const initials = item.Name ? item.Name.charAt(0) : 'F';
-        
-        const mediaHtml = hasImage 
-            ? `<img src="${item.ImageURL}" 
-                    class="w-full h-full object-cover group-hover:scale-105 transition duration-500" 
-                    alt="${item.Name}"
-                    onerror="this.parentElement.innerHTML='<div class=\'flex items-center justify-center h-full w-full bg-stone-200 text-stone-400 font-serif italic text-2xl\'>${initials}</div>'">`
-            : `<div class="flex items-center justify-center h-full w-full bg-stone-200 text-stone-400 font-serif italic text-2xl">${initials}</div>`;
+        const hasImg = item.ImageURL && item.ImageURL.trim() !== "";
+        const char = item.Name ? item.Name.charAt(0) : 'F';
+        const imgHtml = hasImg 
+            ? `<img src="${item.ImageURL}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" alt="${item.Name}" onerror="this.parentElement.innerHTML='<div class=\'flex items-center justify-center h-full w-full bg-stone-200 text-stone-400 font-serif italic text-2xl\'>${char}</div>'">`
+            : `<div class="flex items-center justify-center h-full w-full bg-stone-200 text-stone-400 font-serif italic text-2xl">${char}</div>`;
 
         container.innerHTML += `
         <div class="group animate-in fade-in duration-700">
-            <div class="overflow-hidden rounded-sm mb-1 bg-stone-100 item-img relative">
-                ${mediaHtml}
-            </div>
+            <div class="overflow-hidden rounded-sm mb-1 bg-stone-100 item-img relative">${imgHtml}</div>
             <div class="px-0.5">
-                <h3 class="text-[10px] sm:text-sm font-bold truncate leading-tight text-stone-800">${item.Name}</h3>
+                <h3 class="text-[10px] sm:text-sm font-bold truncate leading-tight">${item.Name}</h3>
                 <p class="text-amber-800 text-[9px] sm:text-xs font-bold">$${item.Price}</p>
-                <p class="hidden sm:block text-stone-500 text-[10px] leading-tight line-clamp-2 mt-1 italic">
-                    ${item.Description || ''}
-                </p>
+                <p class="hidden sm:block text-stone-500 text-[10px] leading-tight line-clamp-2 mt-1 italic">${item.Description || ''}</p>
             </div>
-        </div>
-        `;
+        </div>`;
     });
 }
 
 function filterItems(category) {
-    const filtered = category === 'All' ? allData : allData.filter(i => i.Category === category);
-    renderMenu(filtered);
+    renderMenu(category === 'All' ? allData : allData.filter(i => i.Category === category));
 }
 
 window.onload = init;
 </script>
-
 </body>
 </html>
